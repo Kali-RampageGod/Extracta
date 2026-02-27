@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extracta | Graph Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root {
+  --primary-neon: #ff00ff;
+  --accent-neon: #00ffff;
+  --bg-dark: #0f0f1f;
+  --bg-light: #f0f0f5;
+  --card-dark: rgba(20,20,35,0.8);
+  --card-light: rgba(255,255,255,0.8);
+  --text-dark: #f0f0f0;
+  --text-light: #0f0f1f;
+}
+body {
+  background-color: var(--bg-dark);
+  color: var(--text-dark);
+  transition: background-color 0.3s, color 0.3s;
+}
+body.light {
+  background-color: var(--bg-light);
+  color: var(--text-light);
+}
+
+.graph-box {
+  background-color: var(--card-dark);
+  border: 1px solid var(--primary-neon);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 0 10px rgba(255,0,255,0.2);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+body.light .graph-box {
+  background-color: var(--card-light);
+  border-color: var(--primary-neon);
+}
+.graph-box:hover {
+  transform: translateY(-5px) scale(1.02);
+  box-shadow: 0 0 25px var(--primary-neon), 0 0 35px var(--accent-neon);
+}
+
+.dropzone {
+  flex: 1;
+  min-width: 250px;
+  padding: 30px;
+  border: 2px dashed var(--accent-neon);
+  border-radius: 12px;
+  text-align: center;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s, box-shadow 0.3s;
+  background: rgba(0,255,255,0.05);
+}
+.dropzone.active {
+  background: rgba(0,255,255,0.1);
+  box-shadow: 0 0 15px var(--accent-neon);
+}
+
+.theme-toggle {
+  padding: 8px 14px;
+  border: 1px solid var(--accent-neon);
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.theme-toggle:hover {
+  background-color: var(--accent-neon);
+  color: #000;
+}
+
+.chart-container {
+  min-height: 300px;
+  width: 100%;
+}
+
+.graph-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.graph-header select, .export-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--accent-neon);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-neon);
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.graph-header select:hover, .export-btn:hover {
+  background-color: var(--accent-neon);
+  color: #000;
+}
+
+.no-data {
+  text-align: center;
+  padding: 30px 10px;
+  border: 1px dashed var(--accent-neon);
+  border-radius: 10px;
+  font-weight: bold;
+  color: var(--accent-neon);
+  background: rgba(0,255,255,0.03);
+}
+</style>
+</head>
+<body>
+
+<div class="max-w-7xl mx-auto p-6 flex flex-col gap-8">
+
+  <!-- Controls -->
+  <div class="flex justify-between items-center gap-4 flex-wrap border-b border-primary-neon pb-2">
+    <div class="flex gap-4 items-center">
+      <label><input type="radio" name="mode" value="all" checked> All</label>
+      <label><input type="radio" name="mode" value="single"> Single</label>
+    </div>
+    <button class="theme-toggle" id="themeToggle">Toggle Theme</button>
+  </div>
+
+  <!-- Upload Dropzones -->
+  <div class="flex flex-wrap gap-4" id="uploadSection">
+    <div class="dropzone" id="drop0">Drop file for All</div>
+    <div class="dropzone hidden" id="drop1">Drop file for Box 1</div>
+    <div class="dropzone hidden" id="drop2">Drop file for Box 2</div>
+    <div class="dropzone hidden" id="drop3">Drop file for Box 3</div>
+  </div>
+
+  <!-- Graph Boxes -->
+  <div class="flex flex-col gap-6">
+
+    <!-- First section: 1 full-width graph -->
+    <div class="graph-box" id="box1">
+      <div class="graph-header">
+        <h3>Box 1</h3>
+        <select class="chart-type">
+          <option value="bar">Bar</option>
+          <option value="line">Line</option>
+          <option value="pie">Pie</option>
+        </select>
+        <button class="export-btn">Export</button>
+      </div>
+      <canvas class="chart-container"></canvas>
+    </div>
+
+    <!-- Second section: 2 graphs side by side -->
+    <div class="flex flex-col lg:flex-row gap-6">
+      <div class="graph-box flex-1" id="box2">
+        <div class="graph-header">
+          <h3>Box 2</h3>
+          <select class="chart-type">
+            <option value="bar">Bar</option>
+            <option value="line">Line</option>
+            <option value="pie">Pie</option>
+          </select>
+          <button class="export-btn">Export</button>
+        </div>
+        <canvas class="chart-container"></canvas>
+      </div>
+      <div class="graph-box flex-1" id="box3">
+        <div class="graph-header">
+          <h3>Box 3</h3>
+          <select class="chart-type">
+            <option value="bar">Bar</option>
+            <option value="line">Line</option>
+            <option value="pie">Pie</option>
+          </select>
+          <button class="export-btn">Export</button>
+        </div>
+        <canvas class="chart-container"></canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const themeToggleBtn = document.getElementById("themeToggle");
+themeToggleBtn.addEventListener("click", () => {
+  document.body.classList.toggle("light");
+});
+
+const modeRadios = document.querySelectorAll('input[name="mode"]');
+const dropzones = [document.getElementById('drop0'), document.getElementById('drop1'), document.getElementById('drop2'), document.getElementById('drop3')];
+modeRadios.forEach(radio => {
+  radio.addEventListener('change', () => {
+    if(radio.value === 'all'){
+      dropzones[0].classList.remove('hidden');
+      dropzones.slice(1).forEach(d => d.classList.add('hidden'));
+    } else {
+      dropzones[0].classList.add('hidden');
+      dropzones.slice(1).forEach(d => d.classList.remove('hidden'));
+    }
+  });
+});
+
+const chartBoxes = Array.from(document.querySelectorAll('.graph-box'));
+const chartInstances = chartBoxes.map(box => {
+  const ctx = box.querySelector('canvas').getContext('2d');
+  return new Chart(ctx, {
+    type: 'bar',
+    data: { labels: [], datasets: [] },
+    options: { responsive: true, plugins:{legend:{labels:{color:'#ff00ff'}}}, scales:{x:{ticks:{color:'#ff00ff'}},y:{ticks:{color:'#ff00ff'}}}}
+  });
+});
+
+function parseContent(text){
+  try{
+    const json = JSON.parse(text);
+    return json.labels && json.values ? json : null;
+  }catch{
+    const lines = text.trim().split("\n");
+    const labels = lines[0].split(",").map(l=>l.trim());
+    const values = lines.slice(1).map(r=>r.split(",").map(v=>parseFloat(v)));
+    return {labels, values};
+  }
+}
+
+dropzones.forEach((dz, idx)=>{
+  dz.addEventListener('dragover', e=>e.preventDefault());
+  dz.addEventListener('drop', e=>{
+    e.preventDefault();
+    dz.classList.add('active');
+    const file = e.dataTransfer.files[0];
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed = parseContent(reader.result);
+      if(!parsed) return;
+      if(idx===0){ // All mode
+        chartInstances.forEach((ch,i)=>updateChart(ch, parsed));
+      } else {
+        updateChart(chartInstances[idx-1], parsed);
+      }
+    }
+    reader.readAsText(file);
+  });
+});
+
+function updateChart(chart, parsed){
+  const datasets = parsed.values.map((row,i)=>({
+    label: parsed.seriesNames?.[i]||`Series ${i+1}`,
+    data: row,
+    backgroundColor: `rgba(${Math.random()*255},${Math.random()*255},${Math.random()*255},0.6)`,
+    borderColor:"#0ff",
+    borderWidth:1
+  }));
+  chart.data.labels = parsed.labels;
+  chart.data.datasets = datasets;
+  chart.update();
+}
+
+chartBoxes.forEach((box,i)=>{
+  const select = box.querySelector('.chart-type');
+  select.addEventListener('change', ()=>{
+    chartInstances[i].config.type = select.value;
+    chartInstances[i].update();
+  });
+  const btn = box.querySelector('.export-btn');
+  btn.addEventListener('click', ()=>{
+    html2canvas(box).then(canvas=>{
+      const link = document.createElement('a');
+      link.download = `${box.querySelector('h3').innerText}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+  });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Extracta — API Creator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="min-h-screen bg-[var(--bg-dark)] text-[var(--text-dark)] transition-colors duration-300">
+
+  <div class="max-w-7xl mx-auto p-8">
+    <!-- HEADER -->
+    <header class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="text-4xl font-extrabold neon">Extracta — API Creator</h1>
+        <p class="mt-1 text-sm subtitle">Upload your data and publish a public API endpoint.</p>
+      </div>
+      <button id="themeToggle" class="px-4 py-2 rounded-md glow-btn glow-outline">Toggle Light</button>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- LEFT: Create API -->
+      <section class="card p-6">
+        <h2 class="text-2xl font-bold mb-4">Create API</h2>
+        <form id="createForm" class="space-y-4">
+         
+          <div>
+            <label class="block text-sm font-semibold mb-1">API Name</label>
+            <input id="apiName" class="input-large w-full" placeholder="my-cool-api" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold mb-1">Description (optional)</label>
+            <input id="apiDesc" class="input-large w-full" placeholder="Short description" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold mb-2">Upload file (JSON / CSV / XLSX / PDF)</label>
+            <div id="dropArea" class="file-drop p-6 mb-2 cursor-pointer text-center">
+              <div id="dropText" class="text-sm">Click or drag a file here</div>
+              <input id="fileInput" type="file" class="hidden" />
+            </div>
+            <div class="small-muted mb-2">Or paste raw JSON (will be used instead of file if present)</div>
+            <textarea id="jsonText" rows="6" class="input-large w-full" placeholder='Paste raw JSON here (optional)'></textarea>
+          </div>
+
+          <div class="flex items-center gap-4 mt-4">
+            <button type="submit" class="glow-primary px-6 py-3 rounded-md">Create API</button>
+            <button id="resetBtn" type="button" class="glow-outline px-6 py-3 rounded-md">Reset</button>
+            <div id="formStatus" class="ml-auto small-muted"></div>
+          </div>
+        </form>
+
+        <div id="result" class="mt-6 hidden">
+          <div class="result-card">
+            <div class="flex items-start gap-4">
+              <div class="flex-1">
+                <div class="small-muted">API created</div>
+                <div id="apiUrl" class="break-all font-semibold mt-2"></div>
+                <div id="apiKind" class="small-muted mt-1"></div>
+              </div>
+              <div class="flex flex-col gap-2">
+                <button id="copyBtn" class="copy-btn">Copy</button>
+                <a id="openBtn" class="copy-btn" target="_blank">Open</a>
+              </div>
+            </div>
+            <pre id="curlHint" class="mt-3 small-muted"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: User APIs -->
+      <aside class="card p-6">
+        <h3 class="text-2xl font-bold mb-4">Your APIs</h3>
+
+        <div class="mb-4 flex items-center gap-2">
+        
+        </div>
+
+        <div id="apisList" class="space-y-3 max-h-[60vh] overflow-auto"></div>
+      </aside>
+    </main>
+  </div>
+
+<script>
+  const dropArea = document.getElementById('dropArea');
+  const fileInput = document.getElementById('fileInput');
+  const dropText = document.getElementById('dropText');
+  const createForm = document.getElementById('createForm');
+  const apiNameInput = document.getElementById('apiName');
+  const apiDescInput = document.getElementById('apiDesc');
+  const jsonText = document.getElementById('jsonText');
+  const usernameInput = "{{username}}"
+  const formStatus = document.getElementById('formStatus');
+  const resultBox = document.getElementById('result');
+  const apiUrlEl = document.getElementById('apiUrl');
+  const apiKindEl = document.getElementById('apiKind');
+  const copyBtn = document.getElementById('copyBtn');
+  const openBtn = document.getElementById('openBtn');
+  const curlHint = document.getElementById('curlHint');
+  const resetBtn = document.getElementById('resetBtn');
+  const listUsername = document.getElementById('listUsername');
+  const listBtn = document.getElementById('listBtn');
+  const apisList = document.getElementById('apisList');
+  const themeToggle = document.getElementById('themeToggle');
+  let selectedFile = null;
+
+  // Drag & drop handling
+  ['dragenter', 'dragover'].forEach(evt => {
+    dropArea.addEventListener(evt, e => {
+      e.preventDefault();
+      dropArea.classList.add('drop-active');
+    });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    dropArea.addEventListener(evt, e => {
+      e.preventDefault();
+      dropArea.classList.remove('drop-active');
+    });
+  });
+  dropArea.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => {
+    selectedFile = e.target.files[0];
+    dropText.textContent = selectedFile ? selectedFile.name : "Click or drag a file here";
+  });
+  dropArea.addEventListener('drop', e => {
+    e.preventDefault();
+    selectedFile = e.dataTransfer.files[0];
+    dropText.textContent = selectedFile ? selectedFile.name : "Click or drag a file here";
+  });
+
+  // Form submission
+  createForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    formStatus.textContent = "Creating...";
+    resultBox.classList.add('hidden');
+
+    username="{{username}}"
+    const apiName = apiNameInput.value.trim();
+    if (!username || !apiName) {
+      formStatus.textContent = "username & api name required";
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append('username', username);
+    fd.append('api_name', apiName);
+    fd.append('description', apiDescInput.value || "");
+    if (jsonText.value.trim()) fd.append('json_text', jsonText.value.trim());
+    else if (selectedFile) fd.append('file', selectedFile, selectedFile.name);
+
+    try {
+      const res = await fetch('http://127.0.0.1:5000/create_api', { method: 'POST', body: fd });
+      const j = await res.json();
+      if (!res.ok) { formStatus.textContent = j.error || 'Create failed'; return; }
+      formStatus.textContent = "Created!";
+      apiUrlEl.textContent = j.api_url;
+      apiKindEl.textContent = (j.meta && j.meta.kind) ? j.meta.kind : (j.file_url ? 'pdf' : 'unknown');
+      openBtn.href = j.api_url;
+      copyBtn.onclick = async () => {
+        try { await navigator.clipboard.writeText(j.api_url); alert("Copied!"); }
+        catch(e) { alert("Copy failed"); }
+      };
+      curlHint.textContent = `curl -s "${j.api_url}" | jq '.'`;
+      resultBox.classList.remove('hidden');
+      if (listUsername.value.trim() === username) loadUserApis(username);
+    } catch (err) {
+      console.error(err);
+      formStatus.textContent = 'Error creating API';
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    apiNameInput.value = '';
+    apiDescInput.value = '';
+    jsonText.value = '';
+    selectedFile = null;
+    dropText.textContent = 'Click or drag a file here';
+    formStatus.textContent = '';
+    resultBox.classList.add('hidden');
+  });
+
+  async function loadUserApis(username) {
+    apisList.innerHTML = '<div class="small-muted">Loading...</div>';
+    try {
+      const res = await fetch(`/list_apis?username=${encodeURIComponent(username)}`);
+      const j = await res.json();
+      if (!j.ok) { apisList.innerHTML = `<div class="text-red-400">${j.error || 'Failed'}</div>`; return; }
+      apisList.innerHTML = '';
+      if (!j.apis.length) { apisList.innerHTML = `<div class="small-muted">No APIs yet for ${username}</div>`; return; }
+      j.apis.forEach(a => {
+        const item = document.createElement('div');
+        item.className = 'api-item flex justify-between items-start';
+        item.innerHTML = `
+          <div>
+            <div class="font-semibold">${a.display_name || a.name}</div>
+            <div class="small-muted">${a.kind} • ${a.desc || ''}</div>
+            <div class="mt-2 small-muted">URL: <a href="/api/${a.name}" target="_blank" class="api-link">/api/${a.name}</a></div>
+          </div>
+          <div class="flex flex-col gap-2">
+            <button class="copy small-muted copy-btn">Copy</button>
+            <a href="/api/${a.name}" target="_blank" class="copy-btn">Open</a>
+            <button class="delete-btn copy-btn">Delete</button>
+          </div>`;
+        item.querySelector('.copy').addEventListener('click', () => navigator.clipboard.writeText(`${location.origin}/api/${a.name}`));
+        item.querySelector('.delete-btn').addEventListener('click', async () => {
+          if (!confirm('Delete this API?')) return;
+          const resp = await fetch('/delete_api', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, api_name: a.name })
+          });
+          const rr = await resp.json();
+          if (rr.ok) loadUserApis(username);
+          else alert(rr.error || 'Delete failed');
+        });
+        apisList.appendChild(item);
+      });
+    } catch (e) {
+      console.error(e);
+      apisList.innerHTML = `<div class="text-red-400">Failed to load</div>`;
+    }
+  }
+
+
+    loadUserApis("{{username}}");
+ 
+  // Theme toggle
+  themeToggle.addEventListener('click', () => {
+    document.documentElement.classList.toggle('light-mode');
+    themeToggle.textContent = document.documentElement.classList.contains('light-mode')
+      ? "Toggle Dark"
+      : "Toggle Light";
+  });
+</script>
+</body>
+</html>

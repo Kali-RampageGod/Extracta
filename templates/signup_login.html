@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extracta - Login/Signup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" integrity="sha512-..." crossorigin="anonymous" referrerpolicy="no-referrer" />
+<style>
+  body { font-family: 'Orbitron', sans-serif; transition: background 0.5s, color 0.5s; }
+  body.dark { background: #0f0f0f; color: #fff; }
+  body.light { background: #f0f0f0; color: #0f0f0f; }
+  .neon-text { text-shadow: 0 0 5px #ff00ff,0 0 10px #0ff,0 0 20px #ff0,0 0 40px #0ff; }
+  canvas { position: fixed; top:0; left:0; z-index:-1; }
+  .card { background: rgba(10,10,10,0.9); border: 1px solid #ff00ff; box-shadow: 0 0 20px #ff00ff; transition: background 0.5s, border 0.5s, box-shadow 0.5s; }
+  body.light .card { background: rgba(255,255,255,0.9); border: 1px solid #00f; box-shadow: 0 0 20px #0ff; }
+  .swap-btn { color:#0ff; cursor:pointer; text-decoration: underline; }
+  body.light .swap-btn { color:#00f; }
+</style>
+</head>
+<body class="dark relative overflow-hidden">
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="absolute top-4 right-4">
+  <button id="theme-toggle" class="px-4 py-2 rounded border border-cyan-500 neon-text">Toggle Theme</button>
+</div>
+
+<div class="flex justify-center items-center min-h-screen">
+  <div class="card p-10 rounded-xl w-full max-w-md relative">
+    <h1 class="text-4xl font-bold text-center mb-6 neon-text" id="form-title">Login</h1>
+
+    <!-- Login Form -->
+    <form id="login-form" class="space-y-4">
+      <div>
+        <label class="block mb-1">Username / Email</label>
+        <input type="text" id="login-username" class="w-full p-2 rounded bg-gray-900 border border-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-500"/>
+      </div>
+      <div>
+        <label class="block mb-1">Password</label>
+        <input type="password" id="login-password" class="w-full p-2 rounded bg-gray-900 border border-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-500"/>
+      </div>
+      <button type="submit" class="w-full py-2 mt-2 bg-pink-600 hover:bg-pink-700 rounded neon-text font-bold transition">Login <i class="fa-solid fa-right-to-bracket"></i></button>
+      <p class="text-center mt-2 text-gray-400">Don't have an account? <span class="swap-btn" id="to-signup">Signup</span></p>
+    </form>
+
+    <!-- Signup Form -->
+    <form id="signup-form" class="space-y-4 hidden">
+      <div>
+        <label class="block mb-1">Username</label>
+        <input type="text" id="signup-username" class="w-full p-2 rounded bg-gray-900 border border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500"/>
+      </div>
+      <div>
+        <label class="block mb-1">Email</label>
+        <input type="email" id="signup-email" class="w-full p-2 rounded bg-gray-900 border border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500"/>
+      </div>
+      <div>
+        <label class="block mb-1">Password</label>
+        <input type="password" id="signup-password" class="w-full p-2 rounded bg-gray-900 border border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500"/>
+      </div>
+      <div>
+        <label class="block mb-1">Confirm Password</label>
+        <input type="password" id="signup-confirm" class="w-full p-2 rounded bg-gray-900 border border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-500"/>
+      </div>
+      <button type="submit" class="w-full py-2 mt-2 bg-cyan-600 hover:bg-cyan-700 rounded neon-text font-bold transition">Signup <i class="fa-solid fa-user-plus"></i></button>
+      <p class="text-center mt-2 text-gray-400">Already have an account? <span class="swap-btn" id="to-login">Login</span></p>
+    </form>
+  </div>
+</div>
+
+<script>
+const loginForm = document.getElementById("login-form");
+const signupForm = document.getElementById("signup-form");
+const toSignup = document.getElementById("to-signup");
+const toLogin = document.getElementById("to-login");
+const formTitle = document.getElementById("form-title");
+const themeToggle = document.getElementById("theme-toggle");
+
+// Swap forms
+toSignup.addEventListener("click", () => {
+  loginForm.classList.add("hidden");
+  signupForm.classList.remove("hidden");
+  formTitle.textContent = "Signup";
+});
+toLogin.addEventListener("click", () => {
+  signupForm.classList.add("hidden");
+  loginForm.classList.remove("hidden");
+  formTitle.textContent = "Login";
+});
+
+// Theme toggle
+themeToggle.addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+  document.body.classList.toggle("light");
+});
+
+// Login submit
+loginForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  const username = document.getElementById("login-username").value;
+  const password = document.getElementById("login-password").value;
+  if(!username || !password){ alert("Fill all fields"); return; }
+
+  try {
+    const res = await fetch("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: username, password })
+    });
+    const data = await res.json();
+    if(data.ok){
+      window.location.href = "/dashboard";
+    } else {
+      alert(data.error);
+    }
+  } catch(err){
+    alert("Error: "+err);
+  }
+});
+
+// Signup submit
+signupForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  const username = document.getElementById("signup-username").value;
+  const email = document.getElementById("signup-email").value;
+  const password = document.getElementById("signup-password").value;
+  const confirm = document.getElementById("signup-confirm").value;
+  if(!username || !email || !password || !confirm){ alert("Fill all fields"); return; }
+  if(password !== confirm){ alert("Passwords do not match"); return; }
+
+  try {
+    const res = await fetch("/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, email, password })
+    });
+    const data = await res.json();
+    if(data.ok){
+      alert("Signup successful! You can now login.");
+      signupForm.classList.add("hidden");
+      loginForm.classList.remove("hidden");
+      formTitle.textContent = "Login";
+    } else {
+      alert(data.error);
+    }
+  } catch(err){
+    alert("Error: "+err);
+  }
+});
+
+// ---------------------------------------
+// Canvas background animation using anime.js
+// ---------------------------------------
+const canvas = document.getElementById("bg-canvas");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let circles = [];
+for(let i=0;i<100;i++){
+  circles.push({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    r: Math.random()*3+2,
+    dx: (Math.random()-0.5)*2,
+    dy: (Math.random()-0.5)*2,
+    color: `hsl(${Math.random()*360},100%,50%)`
+  });
+}
+
+function animate(){
+  ctx.fillStyle = document.body.classList.contains("dark") ? "rgba(15,15,15,0.1)" : "rgba(240,240,240,0.1)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  circles.forEach(c=>{
+    c.x+=c.dx; c.y+=c.dy;
+    if(c.x<0||c.x>canvas.width) c.dx*=-1;
+    if(c.y<0||c.y>canvas.height) c.dy*=-1;
+    ctx.beginPath();
+    ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
+    ctx.fillStyle=c.color;
+    ctx.fill();
+  });
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+</body>
+</html>

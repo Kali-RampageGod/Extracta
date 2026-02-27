@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SiteCloner Cyberpunk</title>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  /* Neon Cyberpunk Glow */
+  .neon-glow {
+    text-shadow: 0 0 8px #0ff, 0 0 16px #0ff, 0 0 24px #0ff;
+    transition: all 0.3s ease;
+  }
+  .input-glow:focus {
+    outline: none;
+    box-shadow: 0 0 12px #0ff, 0 0 24px #0ff;
+    transition: all 0.3s ease;
+  }
+  .btn-glow {
+    box-shadow: 0 0 8px #0ff, 0 0 16px #0ff;
+    transition: all 0.3s ease;
+  }
+  .btn-glow:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 16px #0ff, 0 0 32px #0ff;
+  }
+
+  /* Loader */
+  .loader-dot {
+    width: 18px; height: 18px; background: #0ff; border-radius: 50%;
+    animation: blink 1s infinite alternate;
+  }
+  .loader-dot:nth-child(2) { animation-delay: 0.2s; }
+  .loader-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { from { opacity: 0.3; transform: scale(0.8); } to { opacity: 1; transform: scale(1.2); } }
+
+  /* Directory Tree */
+  .directory-tree { font-family: monospace; background: rgba(0,255,255,0.05); border-radius: 12px; padding: 12px; overflow-x: auto; }
+  .folder-name { font-weight: bold; color: #0ff; cursor: pointer; transition: all 0.3s ease; }
+  .folder-name:hover { color: #0ff; text-shadow: 0 0 8px #0ff, 0 0 16px #0ff; transform: translateX(4px); }
+  .file { padding-left: 20px; color: #0ff; transition: all 0.2s ease; }
+  .file:hover { transform: translateX(4px); text-shadow: 0 0 8px #0ff; }
+
+  /* Collapse folders */
+  .collapsed { display: none; }
+</style>
+</head>
+<body class="bg-[#141426] text-[#0ff] min-h-screen font-mono flex flex-col p-8 transition-colors duration-500">
+
+<!-- Header -->
+<header class="flex justify-between items-center mb-8">
+  <h1 class="text-4xl font-bold neon-glow">SiteCloner — Extracta</h1>
+  <button id="toggle-theme" class="px-6 py-3 text-xl font-bold border-2 border-[#0ff] rounded-lg btn-glow">Light Mode</button>
+</header>
+
+<!-- Layout -->
+<div class="flex flex-1 gap-8">
+
+  <!-- Left Panel: URL Form -->
+  <div class="flex-1 bg-[#1f1f39] rounded-xl p-8 shadow-lg transition-all duration-500 hover:shadow-[0_0_40px_#0ff]">
+    <form id="url-form" class="flex flex-col gap-6">
+      <div class="flex flex-col gap-2">
+        <label class="text-xl font-bold neon-glow">Enter Website URL</label>
+        <input id="url-input" type="text" placeholder="https://example.com"
+               class="p-4 text-xl rounded-lg bg-transparent border-2 border-[#0ff] input-glow text-[#0ff] hover:scale-105 transition-all duration-300"/>
+      </div>
+      <div class="flex gap-4">
+        <button id="clone-btn" class="bg-[#0ff] text-black px-8 py-4 rounded-lg font-bold btn-glow hover:bg-[#00ffffcc]">Clone Site</button>
+        <button id="clear-btn" class="border-2 border-[#0ff] px-8 py-4 rounded-lg font-bold btn-glow hover:bg-[#0ff1a]">Clear</button>
+      </div>
+      <div id="error-msg" class="text-red-500 font-semibold text-lg"></div>
+    
+    </form>
+  </div>
+
+  <!-- Right Panel: Output -->
+  <div class="flex-1 bg-[#1f1f39] rounded-xl p-8 shadow-lg flex flex-col gap-6 transition-all duration-500 hover:shadow-[0_0_40px_#0ff]">
+    <div id="output">
+      <div class="text-xl font-bold text-center neon-glow">Output will appear here after cloning.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const urlInput = document.getElementById('url-input');
+const cloneBtn = document.getElementById('clone-btn');
+const clearBtn = document.getElementById('clear-btn');
+const errorMsg = document.getElementById('error-msg');
+const output = document.getElementById('output');
+const toggleThemeBtn = document.getElementById('toggle-theme');
+let isDark = true;
+
+// Toggle dark/light theme
+toggleThemeBtn.addEventListener('click', () => {
+  document.body.classList.toggle('bg-[#f2f2f2]');
+  document.body.classList.toggle('text-[#1a1a1a]');
+  document.body.classList.toggle('bg-[#141426]');
+  document.body.classList.toggle('text-[#0ff]');
+  isDark = !isDark;
+  toggleThemeBtn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+});
+
+// Clear form
+clearBtn.addEventListener('click', () => {
+  urlInput.value = '';
+  errorMsg.textContent = '';
+  output.innerHTML = '<div class="text-xl font-bold text-center neon-glow">Output will appear here after cloning.</div>';
+});
+
+// Form submit
+document.getElementById('url-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = urlInput.value.trim();
+  if (!url) { errorMsg.textContent = 'Please enter a URL.'; return; }
+  errorMsg.textContent = '';
+
+  output.innerHTML = `
+    <div class="flex flex-col items-center gap-4">
+      <div class="loader-dot"></div>
+      <div class="loader-dot"></div>
+      <div class="loader-dot"></div>
+      <p class="text-lg font-bold">Cloning — this may take some time...</p>
+    </div>`;
+
+  try {
+    const res = await axios.post('http://localhost:5000/clone', { url });
+    const data = res.data;
+
+    output.innerHTML = `
+      <div class="flex flex-col gap-4">
+        <div class="flex gap-4">
+          <button id="download-btn" class="bg-[#0ff] text-black px-6 py-3 rounded-lg font-bold btn-glow hover:bg-[#00ffffcc]">Download ZIP</button>
+          <button id="reset-btn" class="border-2 border-[#0ff] px-6 py-3 rounded-lg font-bold btn-glow hover:bg-[#0ff1a]">Start New</button>
+        </div>
+        <h3 class="text-2xl font-bold neon-glow">Directory Structure</h3>
+        <div class="directory-tree" id="directory-tree"></div>
+      </div>
+    `;
+
+    const treeContainer = document.getElementById('directory-tree');
+    const renderTree = (tree, parent) => {
+      if (!tree) return;
+      tree.forEach(node => {
+        const folder = document.createElement('div');
+        const folderContent = document.createElement('div');
+        folderContent.className = 'ml-4 collapsed';
+        folder.innerHTML = `<div class="folder-name">${node.path || '/'}</div>`;
+        parent.appendChild(folder);
+        folder.appendChild(folderContent);
+
+        node.dirs.forEach(d => {
+          const sub = document.createElement('div');
+          sub.className = 'ml-4 folder-name';
+          sub.textContent = d;
+          folderContent.appendChild(sub);
+        });
+
+        node.files.forEach(f => {
+          const file = document.createElement('div');
+          file.className = 'file';
+          file.textContent = f;
+          folderContent.appendChild(file);
+        });
+
+        // Toggle folder expand/collapse
+        folder.querySelector('.folder-name').addEventListener('click', () => {
+          folderContent.classList.toggle('collapsed');
+        });
+      });
+    };
+    renderTree(data.tree, treeContainer);
+
+    // Buttons
+    document.getElementById('download-btn').addEventListener('click', () => {
+      window.location.href = data.download_url;
+    });
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      urlInput.value = '';
+      output.innerHTML = '<div class="text-xl font-bold text-center neon-glow">Output will appear here after cloning.</div>';
+    });
+
+  } catch (err) {
+    output.innerHTML = '';
+    errorMsg.textContent = 'Clone failed: ' + (err.response?.data?.error || err.message || err);
+  }
+});
+</script>
+</body>
+</html>

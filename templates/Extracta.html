@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extracta Web Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<style>
+:root {
+  --accent: #0ff;
+  --glow: 0 0 20px #0ff;
+  --card-dark: #1f1f39;
+  --bg-dark: #0a0a1e;
+  --text-dark: #0ff;
+}
+body.dark {
+  background: var(--bg-dark);
+  color: var(--text-dark);
+}
+input, select {
+  transition: all 0.3s ease;
+}
+input:focus, select:focus {
+  outline: none;
+  box-shadow: var(--glow);
+  border-color: var(--accent);
+}
+.btn-primary, .btn-secondary, .tab-btn {
+  transition: 0.3s ease, transform 0.2s ease;
+}
+.btn-primary:hover, .btn-secondary:hover, .tab-btn:hover {
+  transform: scale(1.05);
+  box-shadow: var(--glow);
+}
+.loader-container { display: flex; gap: 16px; justify-content: center; margin: 20px 0; }
+.dot-loader { width: 18px; height: 18px; background: var(--accent); border-radius: 50%; animation: blink 1s infinite alternate; }
+.dot-loader:nth-child(2) { animation-delay: 0.2s; }
+.dot-loader:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { from { opacity:0.3; transform: scale(0.8);} to {opacity:1; transform: scale(1.3);} }
+.data-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+.data-item { background: var(--card-dark); padding: 20px; border-radius: 16px; text-align: center; box-shadow: 0 0 15px rgba(0,255,255,0.3); transition: all 0.3s ease; }
+.data-item img, .data-item video { max-width: 100%; border-radius: 12px; transition: transform 0.3s ease; }
+.data-item:hover img, .data-item:hover video { transform: scale(1.05); box-shadow: var(--glow);}
+</style>
+</head>
+<body class="dark min-h-screen flex flex-col">
+
+<header class="flex justify-between items-center p-8 border-b-2 border-cyan-400">
+  <h1 class="text-4xl font-bold">🌐 Extracta Web</h1>
+  <button id="themeToggle" class="btn-primary px-8 py-4 text-xl font-bold bg-transparent border-2 border-cyan-400 rounded-xl hover:bg-cyan-400 hover:text-black">Toggle Theme</button>
+</header>
+
+<div class="flex flex-col md:flex-row p-8 gap-8 flex-1">
+  <!-- Left Column: Form -->
+  <div class="flex-1 flex flex-col gap-6">
+    <div class="tabs flex gap-4 mb-6" id="tabsContainer">
+      <button class="tab-btn text-xl font-bold px-6 py-3 border-2 border-cyan-400 rounded-xl active">Tab 1</button>
+      <button class="btn-add text-xl font-bold px-6 py-3 border-2 border-dashed border-cyan-400 rounded-xl" id="addTab">+ New Tab</button>
+    </div>
+
+    <div id="tabContents" class="flex-1"></div>
+  </div>
+</div>
+
+<script>
+let darkMode=true;
+document.getElementById('themeToggle').addEventListener('click',()=>{darkMode=!darkMode;document.body.className=darkMode?'dark':'light';});
+
+let tabCount=1;
+const tabsContainer=document.getElementById('tabsContainer');
+const tabContents=document.getElementById('tabContents');
+const tabStates={1:{url:'', method:'id', selector:'', subTag:'', data:[], loading:false}};
+
+function renderTabs(){
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTabContent(btn.innerText.replace('Tab ',''));
+    });
+  });
+}
+
+function addTab(){
+  tabCount++;
+  tabStates[tabCount]={url:'', method:'id', selector:'', subTag:'', data:[], loading:false};
+  const btn=document.createElement('button');
+  btn.className='tab-btn text-xl font-bold px-6 py-3 border-2 border-cyan-400 rounded-xl';
+  btn.innerText=`Tab ${tabCount}`;
+  tabsContainer.insertBefore(btn, document.getElementById('addTab'));
+  renderTabs();
+  renderTabContent(tabCount);
+}
+document.getElementById('addTab').addEventListener('click',addTab);
+
+function Loader(){return `<div class="loader-container"><div class="dot-loader"></div><div class="dot-loader"></div><div class="dot-loader"></div></div>`;}
+
+function renderTabContent(tabId){
+  const state=tabStates[tabId];
+  tabContents.innerHTML=`
+    <div class="tab flex flex-col gap-6">
+      <h2 class="text-3xl font-bold">Tab ${tabId}</h2>
+      <div class="flex flex-col gap-4">
+        <label class="text-xl font-semibold">Enter URL:</label>
+        <input type="text" id="url_${tabId}" value="${state.url}" placeholder="https://example.com" class="p-4 text-xl rounded-xl border-2 border-cyan-400">
+      </div>
+      <div class="flex flex-col gap-4">
+        <label class="text-xl font-semibold">Select Extraction Method:</label>
+        <select id="method_${tabId}" class="p-4 text-xl rounded-xl border-2 border-cyan-400">
+          <option value="id" ${state.method==='id'?'selected':''}>By ID</option>
+          <option value="class" ${state.method==='class'?'selected':''}>By Class</option>
+          <option value="name" ${state.method==='name'?'selected':''}>By Name</option>
+          <option value="attr" ${state.method==='attr'?'selected':''}>By Attribute</option>
+          <option value="tag" ${state.method==='tag'?'selected':''}>By Tag + Sub-tag</option>
+        </select>
+      </div>
+      <div class="flex flex-col gap-4">
+        <label class="text-xl font-semibold">Enter ${state.method}:</label>
+        <input type="text" id="selector_${tabId}" value="${state.selector}" placeholder="Enter ${state.method} value" class="p-4 text-xl rounded-xl border-2 border-cyan-400">
+      </div>
+      ${state.method==='tag'?`<div class="flex flex-col gap-4"><label class="text-xl font-semibold">Sub-tag (optional):</label><input type="text" id="subTag_${tabId}" value="${state.subTag}" placeholder="e.g. span, p, img" class="p-4 text-xl rounded-xl border-2 border-cyan-400"></div>`:''}
+      <div class="flex flex-wrap gap-4 mt-6">
+        <button class="btn-primary text-2xl px-8 py-4 font-bold bg-transparent border-2 border-cyan-400 rounded-xl" id="extract_${tabId}">Preview</button>
+        ${['json','csv','txt','xlsx'].map(f=>`<button class="btn-secondary text-2xl px-8 py-4 font-bold bg-transparent border-2 border-cyan-400 rounded-xl" id="download_${f}_${tabId}" disabled>Download ${f.toUpperCase()}</button>`).join('')}
+      </div>
+      <div id="preview_${tabId}" class="mt-6"></div>
+    </div>`;
+
+  document.getElementById(`url_${tabId}`).addEventListener('input',(e)=>tabStates[tabId].url=e.target.value);
+  document.getElementById(`method_${tabId}`).addEventListener('change',(e)=>{tabStates[tabId].method=e.target.value; renderTabContent(tabId);});
+  document.getElementById(`selector_${tabId}`).addEventListener('input',(e)=>tabStates[tabId].selector=e.target.value);
+  if(tabStates[tabId].method==='tag')document.getElementById(`subTag_${tabId}`).addEventListener('input',(e)=>tabStates[tabId].subTag=e.target.value);
+
+  document.getElementById(`extract_${tabId}`).addEventListener('click', async ()=>{
+    const preview=document.getElementById(`preview_${tabId}`);
+    preview.innerHTML = Loader();
+    try{
+      const res = await axios.post('http://localhost:5000/extract',{
+        url: tabStates[tabId].url,
+        method: tabStates[tabId].method,
+        selector: tabStates[tabId].selector,
+        subTag: tabStates[tabId].subTag,
+        username:"{{username}}"
+      });
+      const combined=[...(res.data.text_items||[]), ...(res.data.images||[]), ...(res.data.videos||[])];
+      tabStates[tabId].data=combined;
+      preview.innerHTML=`
+        <h3 class="text-2xl font-bold mb-4">Preview Extracted Data:</h3>
+        <div class="data-grid">
+          ${combined.map((item,idx)=>{
+            if(item.match(/\.(jpeg|jpg|png|gif)$/i)) return `<div class="data-item"><img src="${item}"><a href="${item}" download class="block mt-2 text-lg">⬇ Download Image</a></div>`;
+            else if(item.match(/\.(mp4|webm|ogg)$/i)) return `<div class="data-item"><video controls><source src="${item}" type="video/mp4"></video><a href="${item}" download class="block mt-2 text-lg">⬇ Download Video</a></div>`;
+            else return `<p class="text-xl font-semibold">${item}</p>`;
+          }).join('')}
+        </div>`;
+      ['json','csv','txt','xlsx'].forEach(f=>document.getElementById(`download_${f}_${tabId}`).disabled=false);
+    }catch(e){console.error(e); preview.innerHTML='<p class="text-red-500 text-xl font-bold">Error extracting data</p>';}
+  });
+
+  ['json','csv','txt','xlsx'].forEach(f=>{
+    document.getElementById(`download_${f}_${tabId}`).addEventListener('click', async ()=>{
+      try{
+        const res = await axios.post(`http://localhost:5000/download/${f}`,{
+          url: tabStates[tabId].url,
+          method: tabStates[tabId].method,
+          selector: tabStates[tabId].selector,
+          subTag: tabStates[tabId].subTag
+        },{responseType:f==='json'?'json':'blob'});
+        const blob=f==='json'?new Blob([JSON.stringify(res.data,null,2)],{type:'application/json'}):new Blob([res.data]);
+        const link=document.createElement('a'); link.href=window.URL.createObjectURL(blob); link.download=`extracted.${f}`; link.click();
+      }catch(e){console.error(e);}
+    });
+  });
+}
+
+renderTabContent(1);
+renderTabs();
+</script>
+</body>
+</html>

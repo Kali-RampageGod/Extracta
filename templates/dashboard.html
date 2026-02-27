@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extracta | Cyberpunk Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* --- Light/Dark Theme Variables --- */
+        :root {
+            --bg-dark: #0f0f1f;
+            --card-dark: rgba(20, 20, 35, 0.8);
+            --border-dark: rgba(255, 0, 255, 0.4);
+            --primary-neon: #ff00ff;
+            --accent-neon: #00ffff;
+            --text-dark: #f0f0f0;
+
+            --bg-light: #f0f0f5;
+            --card-light: rgba(255, 255, 255, 0.8);
+            --border-light: rgba(255, 0, 255, 0.4);
+            --text-light: #0f0f1f;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-dark);
+            overflow-x: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body.light {
+            background-color: var(--bg-light);
+            color: var(--text-light);
+        }
+
+        .glass-card {
+            background: var(--card-dark);
+            border: 1px solid var(--border-dark);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        body.light .glass-card {
+            background: var(--card-light);
+            border: 1px solid var(--border-light);
+        }
+
+        /* Card hover effect */
+        .glass-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 0 15px var(--primary-neon), 0 0 25px var(--accent-neon);
+        }
+
+        .sidebar {
+            background: rgba(0, 0, 0, 0.8);
+            border-right: 1px solid var(--primary-neon);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            transition: background 0.3s, border 0.3s;
+        }
+
+        body.light .sidebar {
+            background: rgba(255, 255, 255, 0.8);
+            border-right: 1px solid var(--primary-neon);
+        }
+
+        /* Sidebar links hover */
+        .sidebar a {
+            transition: all 0.3s ease;
+        }
+
+        .sidebar a:hover {
+            transform: translateX(5px);
+            background-color: #1a001a;
+            box-shadow: 0 0 10px var(--primary-neon), 0 0 20px var(--accent-neon);
+        }
+
+        body.light .sidebar a:hover {
+            background-color: #ffe6ff;
+            box-shadow: 0 0 15px var(--primary-neon), 0 0 25px var(--accent-neon);
+        }
+
+        .main-btn {
+            background-color: var(--primary-neon);
+            color: #0f0f1f;
+            font-weight: bold;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+
+        body.light .main-btn {
+            color: #f0f0f0;
+        }
+
+        .main-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            background-color: #e600e6;
+        }
+
+        /* Cyberpunk dot animations */
+        .dot {
+            display: inline-block;
+            background-color: var(--primary-neon);
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin: 0 4px;
+        }
+
+        body.light .dot {
+            background-color: #ff00ff;
+        }
+
+        pre {
+            font-family: 'Inter', monospace;
+            background: #111;
+            padding: 10px;
+            border-radius: 8px;
+            color: var(--accent-neon);
+            overflow-x: auto;
+        }
+
+        body.light pre {
+            background: #ddd;
+            color: #ff00ff;
+        }
+
+        /* Web clone mini screen */
+        #cloneAnim {
+            height: 60px;
+            overflow: hidden;
+            display: flex;
+            gap: 5px;
+        }
+
+        #cloneAnim .block {
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            background-color: var(--accent-neon);
+        }
+
+        body.light #cloneAnim .block {
+            background-color: #00ffff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar w-64 flex-shrink-0 flex flex-col transition-all duration-300 fixed h-full">
+            <div class="flex items-center justify-between p-4 border-b border-primary-neon h-16">
+                <a href="#" class="flex items-center gap-2 text-primary-neon text-xl font-bold">
+                    <i class="fas fa-magic text-2xl"></i>Extracta
+                </a>
+            </div>
+            <nav class="flex-1 p-4 space-y-1">
+                <a href="#" class="flex items-center p-3 rounded-lg text-primary-neon font-semibold">
+                    <i class="fas fa-tachometer-alt w-6"></i><span class="ml-3">Dashboard</span>
+                </a>
+                <a href="/Extracta_Page" class="flex items-center p-3 rounded-lg text-primary-neon">
+                    <i class="fas fa-bolt w-6"></i><span class="ml-3">Data Scraping</span>
+                </a>
+                <a href="/Graph" class="flex items-center p-3 rounded-lg text-primary-neon">
+                    <i class="fas fa-chart-bar w-6"></i><span class="ml-3">Data Visualization</span>
+                </a>
+                <a href="/history" class="flex items-center p-3 rounded-lg text-primary-neon">
+                    <i class="fas fa-history w-6"></i><span class="ml-3">History</span>
+                </a>
+                <a href="/api" class="flex items-center p-3 rounded-lg text-primary-neon">
+                    <i class="fas fa-code w-6"></i><span class="ml-3">API Creation</span>
+                </a>
+                <a href="/clone" class="flex items-center p-3 rounded-lg text-primary-neon">
+                    <i class="fas fa-clone w-6"></i><span class="ml-3">Web Cloning</span>
+                </a>
+                <a href="/logout" class="flex items-center p-3 rounded-lg text-primary-neon">
+    <i class="fas fa-sign-out-alt w-6"></i>
+    <span class="ml-3">Logout</span>
+</a>
+
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col ml-64 p-6 overflow-y-auto">
+            <header class="mb-6 flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-primary-neon">Welcome to Extracta</h1>
+                    
+                </div>
+                <button id="theme-toggle" class="main-btn py-2 px-4 rounded-lg">Toggle Theme</button>
+            </header>
+
+            <main class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- Data Scraping -->
+                <div id="scraping" class="glass-card p-6 relative">
+                    <h2 class="text-lg font-bold text-primary-neon mb-2">Data Scraping</h2>
+                    <p class="text-sm text-gray-400 mb-4">Scrape data from websites quickly.</p>
+                    <div id="scrapingAnim" class="w-full h-24 flex items-center justify-center">
+                        <div class="dot"></div>
+                        <div class="dot"></div>
+                        <div class="dot"></div>
+                    </div>
+                   <a href="/Extracta_Page" class="main-btn w-full py-3 rounded-lg mt-4 text-center block">
+  Start Scraping
+</a>
+
+                </div>
+
+                <!-- Data Visualization -->
+                <a href="/Graph" class="block hover:scale-105 transition-transform duration-300">
+  <div id="visualization" class="glass-card p-6 cursor-pointer">
+    <h2 class="text-lg font-bold text-primary-neon mb-2">Data Visualization</h2>
+    <p class="text-sm text-gray-400 mb-4">Turn scraped data into insightful charts.</p>
+    <canvas id="chartVisualization" class="w-full h-48"></canvas>
+  </div>
+</a>
+
+
+                <!-- History -->
+                <div id="history" class="glass-card p-6">
+                    <h2 class="text-lg font-bold text-primary-neon mb-2">History</h2>
+                    <p class="text-sm text-gray-400 mb-4">Review previous scraping sessions.</p>
+                    <ul id="historyAnim" class="space-y-1 text-sm text-gray-400">
+                        <li>Scraped example.com</li>
+                        <li>Scraped testsite.org</li>
+                        <li>Scraped myblog.net</li>
+                    </ul>
+                   <a href="/history" class="main-btn w-full py-3 rounded-lg mt-4 text-center block transition-transform duration-300 hover:scale-105">
+  View History
+</a>
+
+                </div>
+
+                <!-- API Creation -->
+                <div id="api" class="glass-card p-6">
+                    <h2 class="text-lg font-bold text-primary-neon mb-2">API Creation</h2>
+                    <p class="text-sm text-gray-400 mb-4">Generate APIs from datasets.</p>
+                    <pre id="apiAnim"></pre>
+                   <a href="/api" class="main-btn w-full py-3 rounded-lg mt-4 text-center block transition-transform duration-300 hover:scale-105">
+  Create API
+</a>
+
+                </div>
+
+                <!-- Web Cloning -->
+                <div id="webclone" class="glass-card p-6 relative">
+                    <h2 class="text-lg font-bold text-primary-neon mb-2">Web Cloning</h2>
+                    <p class="text-sm text-gray-400 mb-4">Clone websites for testing.</p>
+                    <div id="cloneAnim">
+                        <div class="block"></div>
+                        <div class="block"></div>
+                        <div class="block"></div>
+                    </div>
+                   <a href="/clone" class="main-btn w-full py-3 rounded-lg mt-4 text-center block transition-transform duration-300 hover:scale-105">
+  Clone Website
+</a>
+
+                </div>
+
+                
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const themeToggle = document.getElementById('theme-toggle');
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light');
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Scraping dots animation
+            anime({
+                targets: '#scrapingAnim .dot',
+                translateY: [{ value: -10, duration: 400 }, { value: 0, duration: 400 }],
+                loop: true,
+                delay: anime.stagger(150)
+            });
+
+            // History list fade-in
+            anime({
+                targets: '#historyAnim li',
+                opacity: [0, 1],
+                translateX: [-20, 0],
+                delay: anime.stagger(200),
+                easing: 'easeOutQuad'
+            });
+
+            // API typing effect
+            const apiText = `GET /api/data\nResponse: { "status": "success", "items": 10 }`;
+            let index = 0;
+            const apiAnim = document.getElementById('apiAnim');
+            apiAnim.textContent = '';
+            setInterval(() => {
+                if (index < apiText.length) apiAnim.textContent += apiText[index++];
+            }, 50);
+
+            // Web Cloning blocks animation
+            anime({
+                targets: '#cloneAnim .block',
+                translateX: [
+                    { value: 200, duration: 2000 },
+                    { value: 0, duration: 0 }
+                ],
+                loop: true,
+                delay: anime.stagger(300)
+            });
+
+            // Chart.js example
+            const ctx = document.getElementById('chartVisualization').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Website A', 'Website B', 'Website C', 'Website D'],
+                    datasets: [{
+                        label: 'Scraped Data Points',
+                        data: [12, 19, 8, 14],
+                        backgroundColor: 'rgba(255, 0, 255, 0.7)',
+                        borderColor: '#ff00ff',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: '#ff00ff' } } },
+                    scales: {
+                        x: { ticks: { color: '#ff00ff' } },
+                        y: { ticks: { color: '#ff00ff' } }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

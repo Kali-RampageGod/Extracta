@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Extracta - Web Scraping Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' }
+  </script>
+  <style>
+    /* Gradient animation */
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+    .gradient-text {
+      background: linear-gradient(to right, #22d3ee, #0284c7);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientFlow 3s infinite alternate;
+      text-shadow: 0 0 2px #22d3ee;
+    }
+
+    /* Fade animations */
+    .animate-fadeInLeft { animation: fadeInLeft 1s ease forwards; }
+    .animate-fadeInUp { animation: fadeInUp 1.2s ease forwards; }
+    @keyframes fadeInLeft { from { opacity:0; transform: translateX(-50px); } to { opacity:1; transform: translateX(0); } }
+    @keyframes fadeInUp { from { opacity:0; transform: translateY(30px); } to { opacity:1; transform: translateY(0); } }
+
+    /* Hero slides */
+    .slide { opacity:0; position:absolute; top:0; left:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; transition:opacity 1s ease; }
+    .slide.active { opacity:1; }
+
+    /* Feature card hover */
+    .feature-card { transition: all 0.3s ease; }
+    .feature-card:hover { transform: translateY(-6px); box-shadow: 0 0 8px #22d3ee; }
+
+    /* Export buttons hover */
+    .export-box div { transition: all 0.2s ease; cursor:pointer; text-align:center; padding:0.5rem; border-radius:0.5rem; }
+    .export-box div:hover { transform: scale(1.05); box-shadow: 0 0 5px #22d3ee; }
+
+    /* URL input hover */
+    .url-box input:focus { outline:none; border-color:#22d3ee; box-shadow:0 0 3px #22d3ee; }
+    .url-box button:hover { transform: scale(1.03); }
+
+    /* Theme based classes */
+    body.light { background-color: #f0f0f0; color: #000; }
+    body.dark { background-color: #0b0c1a; color: #fff; }
+
+    body.light nav { background-color: #ffffff; color: #000; }
+    body.dark nav { background-color: #0a0a23; color: #22d3ee; }
+
+    body.light .feature-card { background-color: #e5e7eb; color: #000; }
+    body.dark .feature-card { background-color: #111827; color: #fff; }
+
+    body.light a { color: #000; }
+    body.dark a { color: #22d3ee; }
+
+    body.light input, body.light textarea { color: #000; background-color: #fff; }
+    body.dark input, body.dark textarea { color: #fff; background-color: #1f2937; }
+
+    body.light .export-box div { background-color:#d1d5db; color:#000; }
+    body.dark .export-box div { background-color:#1f2937; color:#22d3ee; }
+  </style>
+</head>
+<body class="light transition-colors duration-300">
+
+  <!-- Navbar -->
+  <nav class="flex justify-between items-center p-6 sticky top-0 z-50 shadow-md">
+    <div class="text-2xl font-bold gradient-text cursor-pointer">Extracta</div>
+    <ul class="flex gap-6 items-center">
+      <li><a href="#" class="hover:text-cyan-400">Home</a></li>
+      <li class="relative">
+        <button id="dropdownBtn" class="flex items-center gap-1 hover:text-cyan-400">Features <span class="text-xs">&#9660;</span></button>
+        <ul id="dropdownMenu" class="absolute top-full left-0 bg-gray-200 dark:bg-gray-900 border border-gray-400 dark:border-gray-700 rounded mt-2 hidden flex-col w-56 shadow-md">
+          <li><a href="#input-url" class="block px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700">Smart URL Extraction</a></li>
+          <li><a href="#results" class="block px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700">Results</a></li>
+          <li><a href="#download" class="block px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700">Multi-Format Export</a></li>
+          <li><a href="#history" class="block px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700">History</a></li>
+          <li><a href="#web-cloning" class="block px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700">Web Cloning</a></li>
+          <li><a href="#visualization" class="block px-4 py-2 hover:bg-gray-300 dark:hover:bg-gray-700">Data Visualization</a></li>
+        </ul>
+      </li>
+      <li><a href="#about" class="hover:text-cyan-400">About Us</a></li>
+      <li><a href="/login_signup" class="hover:text-cyan-400">Login</a></li>
+      <li><a href="/login_signup" class="hover:text-cyan-400">Signup</a></li>
+      <li><button id="themeToggle" class="px-3 py-1 rounded bg-gray-600 hover:bg-cyan-600">Toggle Theme</button></li>
+    </ul>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="flex flex-col md:flex-row items-center justify-between p-10 md:p-20 min-h-screen relative overflow-hidden">
+    <div class="hero-content max-w-lg animate-fadeInLeft z-10">
+      <h1 class="text-4xl md:text-6xl font-bold mb-6 gradient-text">
+        Made in Bharat, Scrape Like a Pro <span class="gradient-text">Extracta</span>
+      </h1>
+      <p class="mb-8 animate-fadeInUp">The platform that helps you build, innovate, and launch faster.</p>
+      <div class="flex gap-4">
+        <a href="/login_signup" class="px-6 py-3 bg-cyan-500 text-black rounded-lg hover:scale-105 shadow-lg transition-transform inline-block text-center">
+    Get Started
+</a>
+<a href="/login_signup" class="px-6 py-3 border border-cyan-400 rounded-lg hover:bg-cyan-400 hover:text-black transition inline-block text-center">
+    Login
+</a>
+
+      </div>
+    </div>
+    <!-- Hero Slides -->
+    <div class="relative w-96 h-64 md:w-[480px] md:h-[300px] rounded-xl shadow-lg mt-10 md:mt-0 overflow-hidden bg-gray-200 dark:bg-gray-900">
+      <div class="slide active absolute w-full h-full flex items-center justify-center text-center p-6">
+        <div>
+          <h2 class="text-2xl font-bold gradient-text mb-2">Smart URL Extraction</h2>
+          <p>Extract data from complex websites with AI-powered protocols.</p>
+        </div>
+      </div>
+      <div class="slide absolute w-full h-full flex items-center justify-center text-center p-6">
+        <div>
+          <h2 class="text-2xl font-bold gradient-text mb-2">Multi-Format Export</h2>
+          <p>Download results as JSON, CSV, XML, SQL, or PDF instantly.</p>
+        </div>
+      </div>
+      <div class="slide absolute w-full h-full flex items-center justify-center text-center p-6">
+        <div>
+          <h2 class="text-2xl font-bold gradient-text mb-2">Web Cloning</h2>
+          <p>Replicate entire websites for offline use and analysis.</p>
+        </div>
+      </div>
+      <div class="slide absolute w-full h-full flex items-center justify-center text-center p-6">
+        <div>
+          <h2 class="text-2xl font-bold gradient-text mb-2">Data Visualization</h2>
+          <p>Transform raw data into graphs and charts for insights.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="py-20 px-6 space-y-12" id="features">
+    <div class="max-w-6xl mx-auto space-y-12">
+      <!-- URL -->
+      <div class="feature-card p-8 rounded-xl shadow-lg" id="input-url">
+        <h2 class="text-2xl font-bold mb-4 gradient-text">Smart URL Extraction</h2>
+        <p class="mb-4">Provide the target URL and let Extracta handle the rest.</p>
+        <div class="flex gap-2 url-box">
+          <input type="text" placeholder="Enter target URL..." class="flex-1 p-2 rounded border border-gray-600">
+          <button class="px-4 py-2 bg-cyan-500 rounded-lg">SCAN PROTOCOL</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      
+      <div class="feature-card p-8 rounded-xl shadow-lg " id="results">
+        <h2 class="text-2xl font-bold mb-4 gradient-text">Results</h2>
+        <div class="bg-gray-700 p-4 rounded text-gray-200 flex justify-center gap-6 flex-wrap export-box">Your results will appear here...</div>
+      </div>
+
+      <!-- Download -->
+      <div class="feature-card p-8 rounded-xl shadow-lg" id="download">
+        <h2 class="text-2xl font-bold mb-4 gradient-text text-center">Multi-Format Export</h2>
+        <p class="mb-6 text-center">Export your data in JSON, CSV, XML, SQL, or PDF.</p>
+        <div class="flex justify-center gap-6 flex-wrap export-box">
+          <div class="px-6 py-3 rounded-lg text-center cursor-pointer hover:scale-105 hover:bg-cyan-500 transition">JSON</div>
+          <div class="px-6 py-3 rounded-lg text-center cursor-pointer hover:scale-105 hover:bg-cyan-500 transition">CSV</div>
+          <div class="px-6 py-3 rounded-lg text-center cursor-pointer hover:scale-105 hover:bg-cyan-500 transition">XML</div>
+          <div class="px-6 py-3 rounded-lg text-center cursor-pointer hover:scale-105 hover:bg-cyan-500 transition">SQL</div>
+          <div class="px-6 py-3 rounded-lg text-center cursor-pointer hover:scale-105 hover:bg-cyan-500 transition">PDF</div>
+        </div>
+      </div>
+
+      <!-- History -->
+       <div class="flex justify-center gap-6 flex-wrap export-box"></div>
+      <div class="feature-card p-8 rounded-xl shadow-lg overflow-x-auto flex justify-center gap-6 flex-wrap " id="history">
+        <h2 class="text-2xl font-bold mb-4 gradient-text">History</h2>
+        <table class="w-full table-auto text-gray-200 border-collapse border border-gray-600">
+          <thead>
+            <tr class="bg-gray-700">
+              <th class="border border-gray-600 px-3 py-2">Timestamp</th>
+              <th class="border border-gray-600 px-3 py-2">Target URL</th>
+              <th class="border border-gray-600 px-3 py-2">Status</th>
+              <th class="border border-gray-600 px-3 py-2">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="border border-gray-600 px-3 py-2 text-green-400">2025-07-23 14:30</td>
+              <td class="border border-gray-600 px-3 py-2 text-green-400">example.com/page</td>
+              <td class="border border-gray-600 px-3 py-2 text-green-400">COMPLETED</td>
+              <td class="border border-gray-600 px-3 py-2 text-green-400">VIEW | RE-RUN</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Web Cloning -->
+      <div class="feature-card p-8 rounded-xl shadow-lg" id="web-cloning">
+        <h2 class="text-2xl font-bold mb-4 gradient-text">Web Cloning</h2>
+        <p class="mb-4">Create exact replicas of web pages.</p>
+        <div class="bg-gray-700 p-6 rounded text-gray-200">Web Cloning Preview</div>
+      </div>
+
+      <!-- Visualization -->
+      <div class="feature-card p-8 rounded-xl shadow-lg" id="visualization">
+        <h2 class="text-2xl font-bold mb-4 gradient-text">Data Visualization</h2>
+        <p class="mb-4">Transform raw data into compelling insights.</p>
+        <div class="flex gap-4 flex-wrap">
+          <div class="bg-gray-700 p-6 rounded text-gray-200 flex-1 text-center">Bar Graph</div>
+          <div class="bg-gray-700 p-6 rounded text-gray-200 flex-1 text-center">Pie Chart</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-gray-900 dark:bg-gray-800 text-gray-300 dark:text-gray-200 py-12 mt-20">
+    <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between gap-8">
+      
+      <!-- About -->
+      <div class="flex-1">
+        <h3 class="text-xl font-bold gradient-text mb-4">Extracta</h3>
+        <p class="text-gray-400 dark:text-gray-300">
+          Extracta is a cutting-edge web scraping and data extraction platform. Build, analyze, and export data effortlessly.
+        </p>
+      </div>
+
+      <!-- Quick Links -->
+      <div class="flex-1">
+        <h3 class="text-xl font-bold gradient-text mb-4">Quick Links</h3>
+        <ul class="space-y-2">
+             
+          <li><a href="#features" class="hover:text-blue-400" class="text-gray-400 dark:text-gray-300">Features</a></li>
+          <li><a href="#input-url" class="hover:text-blue-400">URL Extraction</a></li>
+          <li><a href="#download" class="hover:text-blue-400">Export</a></li>
+          <li><a href="#history" class="hover:text-blue-400">History</a></li>
+          <li><a href="#web-cloning" class="hover:text-blue-400">Web Cloning</a></li>
+          <li><a href="#visualization" class="hover:text-blue-400">Visualization</a></li>
+        </ul>
+      </div>
+
+      <!-- Contact -->
+      <div class="flex-1">
+        <h3 class="text-xl font-bold gradient-text mb-4">Contact</h3>
+        <p>Email: <a href="mailto:support@extracta.com" class="hover:text-blue-400">support@extracta.com</a></p>
+        <p>Phone: <span class="hover:text-blue-400">+91 123 456 7890</span></p>
+        <div class="flex gap-4 mt-4">
+          <a href="#" class="hover:text-blue-400">Twitter</a>
+          <a href="#" class="hover:text-blue-400">LinkedIn</a>
+          <a href="#" class="hover:text-blue-400">GitHub</a>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="mt-12 text-center text-gray-500 dark:text-gray-400 text-sm">
+      &copy; 2025 Extracta. All rights reserved.
+    </div>
+  </footer>
+
+  <!-- JS -->
+  <script>
+    // Dropdown
+    const dropdownBtn = document.getElementById('dropdownBtn');
+    const dropdownMenu = document.getElementById('dropdownMenu');
+    dropdownBtn.addEventListener('click', () => dropdownMenu.classList.toggle('hidden'));
+
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', () => {
+      if(document.body.classList.contains('light')){
+        document.body.classList.remove('light');
+        document.body.classList.add('dark');
+      } else {
+        document.body.classList.remove('dark');
+        document.body.classList.add('light');
+      }
+    });
+
+    // Hero slides
+    let slides = document.querySelectorAll('.slide');
+    let current = 0;
+    setInterval(() => {
+      slides[current].classList.remove('active');
+      current = (current + 1) % slides.length;
+      slides[current].classList.add('active');
+    }, 4000);
+  </script>
+</body>
+</html>
